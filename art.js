@@ -38,6 +38,14 @@ function paint(c,id,t,width,height){
  poly([[78,-68],[231,158],[98,37],[60,8],[88,17]],pink);
  for(let j=0;j<9;j++){let x=-164+j*20,y=140-j*29;circle(x,y,4,lime)}
  let a=(t*.21)%1;circle(-164+160*a,140-232*a,11,lime)
+ }else if(id===6){
+ g.translate(0,5*sin(t*2));g.rotate(.09*sin(t*1.6));g.scale(.94,.94);
+ g.beginPath();g.moveTo(-86,-6);g.lineTo(0,199);g.lineTo(86,-6);g.closePath();fill('#ffb154');stroke(ink,7);
+ g.save();g.clip();for(let k=-9;k<10;k++){for(let sign of [-1,1]){path(u=>[u*200-100,k*32+sign*u*200],1);stroke(ink,4)}}g.restore();
+ g.beginPath();g.moveTo(-90,-5);g.bezierCurveTo(-131,-49,-83,-68,-62,-75);g.bezierCurveTo(-90,-109,-24,-116,-14,-139);g.quadraticCurveTo(0,-159,-23,-191);g.bezierCurveTo(40,-182,72,-135,55,-107);g.quadraticCurveTo(108,-89,83,-58);g.quadraticCurveTo(126,-26,90,-5);g.closePath();fill(milk);stroke(ink,7);
+ g.beginPath();g.moveTo(-62,-75);g.quadraticCurveTo(-7,-69,55,-107);g.moveTo(-79,-23);g.quadraticCurveTo(10,-12,83,-58);stroke(ink,6);
+ for(let [x,y,col] of [[-34,-48,pink],[30,-65,red],[-27,-98,blue],[14,-134,pink],[65,-28,blue],[12,-40,blue],[-74,-46,red],[24,-95,red]]){path(u=>[x+u*10,y+u*6],1);stroke(col,7)}
+ for(let k=0;k<10;k++){let a=2*P*k/10+t*.14;path(u=>[(152+21*u)*cos(a),(152+21*u)*sin(a)],1);if(Math.abs(cos(a))>.46)stroke(blue,8)}
  }else{
  for(let i=0;i<40;i++){let a=i*P/20+t*.18;path(u=>[cos(a)*(124+u*(50+20*cos(3*a+t))),sin(a)*(124+u*(50+20*cos(3*a+t)))]);stroke(lime,4)}
  g.beginPath();for(let p of [[19,-116],[-79,13],[-12,13],[-28,112],[81,-21],[10,-21]])g.lineTo(...p);g.closePath();fill(milk)
