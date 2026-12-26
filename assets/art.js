@@ -22,22 +22,100 @@ function paint(c,id,t,width,height){
  g.globalAlpha=1;let y=55-Math.abs(sin(t*1.6+.75))*148;
  circle(0,y,85,ink);g.save();g.translate(0,y);g.rotate(t*.4);for(let j=-6;j<=6;j++){let a=j*12;g.beginPath();g.ellipse(0,a,Math.sqrt(85*85-a*a),14,0,0,P*2);stroke(milk,2)}g.restore();
  }else if(id===2){
- g.rotate(-.18);for(let k=0;k<2;k++){let x=k?110:-110,r=k?70:108;g.save();g.translate(x,0);g.rotate(t*1.2*108/r);for(let i=0;i<r/2;i++){g.rotate(4*P/r);g.fillStyle=lime;g.fillRect(-4,r-6,8,14)}circle(0,0,r,lime);circle(0,0,r-16,ink);for(let i=0;i<5;i++){g.rotate(P*2/5);g.fillStyle=lime;g.fillRect(-8,0,16,r-8)}circle(0,0,25,lime);circle(0,0,11,ink);g.restore()}
- for(let sign of [-1,1]){path(u=>[-130+230*u,sign*(118-39*u)]);stroke(milk,5)}
- g.rotate(0);g.translate(-110,0);g.rotate(t*1.2);path(u=>[0,-141*u]);stroke(red,18);path(u=>[-30+60*u,-141]);stroke(milk,15);
+ // Two sprockets with a common chain pitch and external tangent runs.
+ const tau=2*P, R=107,r=R*18/48,D=286,phase=t*1.52-.92;
+ const beta=Math.acos((r-R)/D),span=D*Math.sin(beta),wrap=2*R*beta;
+ const length=2*span+wrap+2*r*(P-beta);
+ const line=(x,y,u,v,col,b)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);stroke(col,b)};
+ const xy=(x,r,a)=>[x+r*cos(a),r*sin(a)];
+ g.scale(.81,.81);g.translate(70,0);g.rotate(.155);
+ function pedal(a,front){
+   const [x,y]=xy(0,156,a);
+   line(0,0,x,y,ink,31);line(0,0,x,y,front?red:blue,23);
+   g.save();g.translate(x,y);g.rotate(-.155);
+   g.beginPath();g.roundRect(-32,-11,64,22,6);fill(front?milk:blue);stroke(ink,4);
+   for(let k=-2;k<=2;k++)line(k*10,-5,k*10,4,ink,3);
+   g.restore();
+ }
+ pedal(phase+P,false);
+ function gear(x,r,n){
+   g.save();g.translate(x,0);g.rotate(phase*48/n);
+   path(u=>xy(0,r-6+5*cos(n*u*tau),u*tau),n*6);fill(lime);
+   circle(0,0,r-19,ink);
+   if(x===0){
+     for(let j=0;j<4;j++){
+       g.rotate(P/2);
+       g.beginPath();g.moveTo(-19,0);g.lineTo(-26,-87);g.lineTo(26,-87);g.lineTo(19,0);fill(lime);
+       circle(0,-71,10,ink);circle(0,-71,4,milk);
+       line(-17,-84,-17,-55,ink,3)
+     }
+     circle(0,0,38,ink);circle(0,0,32,lime);
+   }else{circle(0,0,16,milk);circle(0,0,9,ink)}
+   g.restore()
+ }
+ gear(0,R,48);gear(-D,r,18);
+ function chain(q){
+   if(q<wrap)return xy(0,R,q/R-beta);
+   q-=wrap;
+   if(q<span)return [R*cos(beta)-q*sin(beta),R*sin(beta)+q*cos(beta)];
+   q-=span;
+   if(q<length-2*span-wrap)return xy(-D,r,beta+q/r);
+   q=length-2*span-wrap+span-q;
+   return [R*cos(beta)-q*sin(beta),-R*sin(beta)-q*cos(beta)]
+ }
+ path(u=>chain(u*length),320);stroke(ink,14);stroke(milk,8);
+ const count=Math.round(length*48/(tau*R));
+ for(let k=0;k<count;k++){
+   let q=(k*length/count+R*(phase+beta))%length;
+   let p=chain((q+length)%length);circle(...p,5.6,milk);circle(...p,2.8,ink)
+ }
+ // Short motion arcs frame the sweep of the cranks.
+ for(let a of [phase,phase+P]){
+   for(let j=0;j<2;j++){
+     g.beginPath();g.arc(0,0,177+j*12,a-1.59+j*.3,a-.34-j*.16);stroke(j?blue:lime,j?4:7)
+   }
+ }
+ pedal(phase,true);
+ circle(0,0,24,ink);circle(0,0,17,red);circle(0,0,9,milk);circle(0,0,5,ink);
  }else if(id===3){
  g.scale(1+.065*Math.pow(Math.max(0,cos(t*6)),6),1+.06*sin(t*6));g.translate(0,-24);
  for(let i=11;i>0;i--){path(u=>{let a=u*2*P;return [i*16*sin(a)**3,-i*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]});fill(i%2?ink:pink)}
  }else if(id===4){
- function poly(points,color){g.beginPath();for(let p of points)g.lineTo(...p);g.closePath();fill(color)}
- circle(98,-94+5*sin(t),69,lime);
- poly([[-242,158],[-125,-25],[-88,4],[-7,-175],[62,-54],[78,-68],[231,158]],ink);
- poly([[-7,-175],[62,-54],[37,-71],[78,20],[4,-81],[-47,-32],[-20,-99],[-65,-49]],milk);
- poly([[-7,-175],[-20,-99],[-65,-49]],pink);
- poly([[-242,158],[-125,-25],[-88,4],[-102,38],[-123,15]],milk);
- poly([[78,-68],[231,158],[98,37],[60,8],[88,17]],pink);
- for(let j=0;j<9;j++){let x=-164+j*20,y=140-j*29;circle(x,y,4,lime)}
- let a=(t*.21)%1;circle(-164+160*a,140-232*a,11,lime)
+ // Screen-printed ridgelines, with a switchback trail to the summit.
+ g.scale(.94,.94);
+ function poly(color,...pts){g.beginPath();for(const p of pts)g.lineTo(...p);g.closePath();fill(color)}
+ circle(-96,-78,83,lime);
+ for(const [x,y,len] of [[-149,-114,80],[-164,-96,45],[132,-64,75],[151,-48,36]]){
+   const dx=9*sin(t*.6+y);path(u=>[x+dx+len*(u-.5),y],1);stroke(milk,6)
+ }
+ poly(blue,[-240,147],[-162,25],[-139,38],[-102,-31],[-31,42],[144,-36],[174,9],[186,6],[240,147]);
+ poly(pink,[-240,147],[-162,25],[-178,69],[-139,38],[-102,-31],[-114,23],[-130,31],[-144,72]);
+ poly(milk,[144,-36],[174,9],[186,6],[213,78],[158,21],[165,39],[131,6],[101,25]);
+ const peak=[18,-151];
+ poly(ink,[-240,161],[-146,71],[-106,55],[-71,-18],[-54,-24],peak,[54,-86],[74,-78],[103,-12],[131,2],[151,60],[240,161]);
+ poly(milk,[-191,115],[-146,71],[-106,55],[-71,-18],[-54,-24],peak,[-5,-68],[3,-73],[-37,-8],[-29,-10],[-80,45],[-64,13],[-105,76],[-123,73]);
+ poly(pink,peak,[-5,-68],[3,-73],[-37,-8],[-26,-33],[-53,-10]);
+ poly(blue,peak,[54,-86],[74,-78],[103,-12],[131,2],[151,60],[211,130],[135,90],[71,17],[88,20],[38,-61],[44,-38]);
+ poly(milk,peak,[54,-86],[74,-78],[103,-12],[72,-49],[73,-35],[42,-80]);
+ poly(pink,[103,-12],[131,2],[151,60],[129,34],[133,50]);
+ poly(blue,[-240,161],[-125,101],[-83,94],[-39,53],[-72,115],[2,86],[80,161]);
+ poly(ink,[-240,161],[-120,124],[-81,135],[-33,114],[6,149],[92,91],[161,120],[240,161]);
+ poly(pink,[-240,161],[-120,124],[-81,135],[-125,134],[-140,146]);
+ poly(milk,[92,91],[161,120],[240,161],[155,136],[164,145],[112,120],[119,133]);
+ const route=[[-114,152],[-20,119],[-41,99],[44,64],[1,40],[34,12],[3,-9],[24,-44],[10,-73],[20,-110],peak];
+ const points=[];
+ for(let i=1;i<route.length;i++){
+   let [x,y]=route[i-1],[a,b]=route[i],n=Math.round(Math.hypot(a-x,b-y)/12);
+   for(let k=0;k<n;k++)points.push([x+(a-x)*k/n,y+(b-y)*k/n])
+ }
+ points.push(peak);
+ for(const p of points){circle(...p,4.7,ink);circle(...p,2.8,lime)}
+ const q=Math.min(1,(t%6)/5)*(points.length-1),j=Math.min(points.length-2,Math.floor(q));
+ const p=points[j].map((v,k)=>v+(points[j+1][k]-v)*(q-j));
+ circle(...p,11,ink);circle(...p,7,lime);
+ path(u=>[18,-151-u*44],1);stroke(ink,5);
+ const wave=4*sin(4*t);
+ poly(lime,[20,-195],[40,-192+wave],[62,-195-wave],[55,-184],[62,-174-wave],[40,-171+wave],[20,-174]);stroke(ink,3);
  }else if(id===6){
  g.translate(0,5*sin(t*2));g.rotate(.09*sin(t*1.6));g.scale(.94,.94);
  g.beginPath();g.moveTo(-86,-6);g.lineTo(0,199);g.lineTo(86,-6);g.closePath();fill('#ffb154');stroke(ink,7);

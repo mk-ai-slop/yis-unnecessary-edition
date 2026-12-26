@@ -8,7 +8,7 @@ Get approval to publish the name and totals. Run locally with Python 3.10+ on pr
 
 1. Collect every page of Garmin MCP list_workouts for one member from Jan 1 through the snapshot date, combining workouts into one JSON array. Check for duplicates and verify the member on each response.
 2. For runs and rides, collect workout_summary for the same member. Save a JSON object mapping each activity ID to its summary object (sessions, samples, records). Retry failed reads before publishing. For a heart-rate-only recap supply an empty object.
-3. Optionally supply a JSON object mapping activity IDs to recorded kcal with --calories and label it with --calorie-source. Omit unavailable readings. Do not mix athletes.
+3. Garmin MCP now returns calories on workout rows when recorded. The builder reads them directly. FIT sessions and laps expose total_calories when present. Avoid summing laps and sessions together. To override readings or fill gaps, optionally supply a JSON object mapping activity IDs to recorded kcal with --calories and label it with --calorie-source. Omit unavailable readings. Do not mix athletes.
 4. Example from the repository root
 
     python3 tools/build.py --through 2026-12-31 --slug alex --name Alex --initials A --activities ../private/workouts.json --summaries ../private/fit.json
