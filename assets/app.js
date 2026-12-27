@@ -36,9 +36,9 @@ add('flight',1,'airborne','Time airborne',
   s=>({headline:'You were airborne for',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
 add('bounce',4,'vertical-oscillation','Vertical oscillation',
   'Vertical oscillation measures how far your torso moves up and down with each step. For each run, we multiply the average rise by the estimated number of steps with readings. We count the upward motion once per step.',
-  m=>({headline:'You bounced the height of',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of oscillation',
-    copy:'A few centimeters of bounce per stride really adds up.',label:'Vertical bounce',
-    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. This measures bounce, separate from any hills you climbed.'}));
+  m=>({headline:'Your vertical oscillation added up to',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles',
+    copy:'All from a few centimeters of up-and-down movement with every running stride.',label:'Vertical oscillation',
+    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. This excludes elevation gain from climbing hills.'}));
 add('turns',2,'pedal-revolutions','Pedal revolutions',
   'Average crank rpm × timer minutes with cadence readings. Each full turn counts once. Recorded zeros stay in the average.',
   n=>{
@@ -299,7 +299,10 @@ function story(){
       ctx.fillStyle=color;ctx.fillRect(68,Math.round(y),944,Math.ceil(step)-5);
       const art=miniature(card),h=Math.min(141,step-14),middle=y+step/2-3;
       ctx.drawImage(art,80,middle-h/2,h*288/242,h);
-      line(card.label,258,middle+15,43,txt,337);
+      if(card.kind===4){
+        line('Vertical',258,middle-6,40,txt,337);
+        line('oscillation',258,middle+37,40,txt,337);
+      }else line(card.label,258,middle+15,43,txt,337);
       line(card.number,982,middle+20,57,txt,365,'bold','right');
     });
     line(closing,70,1634,39,milk);
@@ -312,7 +315,10 @@ function story(){
     line('You recorded everything.',70,684,53,fg,940,'normal');
     line('We counted the wrong things.',70,748,53,fg,940,'normal');
   }else{
-    line(d.headline||d.title,70,378,d.headline?67:85);
+    if(d.kind===4){
+      line('Your vertical oscillation',70,308,67);
+      line('added up to',70,384,67);
+    }else line(d.headline||d.title,70,378,d.headline?67:85);
     line(d.number,65,545,161,accent);
     if(d.unit)line(d.unit,70,649,54);
     if(d.copy)wrap(d.copy,d.unit?734:665,d.headline?42:45);
