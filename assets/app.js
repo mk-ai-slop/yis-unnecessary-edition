@@ -21,7 +21,9 @@ add('shifts',7,'shifts','Gear shifts',
   'Each front or rear gear-change event in a Garmin FIT file counts once. If both derailleurs move, that counts as two shifts. Button presses are not recorded.',
   n=>{
     const s=stats.shifts;
-    const favorite=s.favorite ? 'Favorite gear: '+s.favorite.replace('x',' × ') : '';
+    const minutes=Math.round(s.favoriteSeconds/60);
+    const duration=minutes>0 ? ' · '+Math.floor(minutes/60)+'h\u00a0'+String(minutes%60).padStart(2,'0')+'m' : '';
+    const favorite=s.favorite ? 'Favorite gear: '+s.favorite.replace('x','\u00a0×\u00a0')+duration : '';
     const detail=fmt(s.front)+' front shifts + '+fmt(s.rear)+' rear shifts. The busiest ride logged '+fmt(s.peak)+' shifts.'+
       (s.favorite?' The '+s.favorite.replace('x',' × ')+' combination led with '+(s.favoriteSeconds/3600).toFixed(1)+' of '+(s.knownSeconds/3600).toFixed(1)+' hours of known gear time. Ranked by estimated time in gear, including coasting. Excludes recorded timer stops, time before the first known gear, and sessions where gear time exceeds timer time by more than 1%. All shift events still count.':'');
     return [fmt(n),favorite,profile.shiftCopy||'',detail]

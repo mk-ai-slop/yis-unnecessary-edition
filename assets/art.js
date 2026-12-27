@@ -117,44 +117,18 @@ function paint(c,id,t,width,height){
    }
    disc(278,0,30,ink);disc(284,0,26,milk);disc(287,0,18,ink);
  }else if(id===3){
-   // Illustrative double beat. The animation isn't an athlete's ECG.
-   const phase=t%1, pulse=(p,w)=>Math.exp(-(((phase-p)/w)**2));
-   const beat=pulse(.16,.065)+.56*pulse(.37,.062);
-   const draw=(d,color,edge=ink,weight=7)=>{
-     const shape=new Path2D(d);
-     if(color){g.fillStyle=color;g.fill(shape)}
-     if(edge){g.strokeStyle=edge;g.lineWidth=weight;g.stroke(shape)}
-   };
-   // A sweep traces the line behind the heart.
-   const wave=new Path2D('M-237 16H-218L-204 -6L-189 34L-174 -64L-158 74L-142 16H143L157 -11L169 42L182 -75L198 55L209 16H237');
-   g.strokeStyle=ink;g.lineWidth=9;g.stroke(wave);
-   g.setLineDash([95,1100]);g.lineDashOffset=100-phase*1200;
-   g.strokeStyle=lime;g.lineWidth=5;g.stroke(wave);
-   g.setLineDash([]);g.lineDashOffset=0;
-   for(const [x,y,dx,dy] of [[-135,-92,-28,-14],[-107,-118,-20,-30],[145,93,26,17],[129,119,15,29],[-117,110,-36,21],[140,-110,24,-23]]){
-     path(u=>[x+dx*(u+beat*.32),y+dy*(u+beat*.32)],1);stroke(ink,8)
+   // A small double beat travels from the innermost heart to the outer edge.
+   g.translate(0,-22);
+   for(let i=11;i>0;i--){
+     const phase=(t+.87-i*.011)%1;
+     const pulse=(center,width)=>Math.exp(-(((phase-center)/width)**2));
+     const size=i*(1+.055*pulse(.22,.075)+.029*pulse(.44,.065));
+     path(u=>{
+       const a=u*2*P;
+       return [size*16*sin(a)**3,-size*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))];
+     });
+     fill(i%2?ink:pink);
    }
-   g.save();g.scale(.94+.078*beat,.94+.064*beat);g.rotate(-.05+.028*beat);
-   const scarlet='#ff393c',shadow='#bf1447';
-   // Arch, branch vessels and vena cava
-   draw('M-50 -49C-71 -100 -36 -139 -13 -143L-20 -175L0 -180L8 -150L20 -151L23 -188L43 -186L41 -147L52 -144L66 -174L85 -164L73 -133C104 -111 104 -69 84 -33L45 -41C69 -103 9 -133 -4 -70L-5 -42Z',scarlet);
-   draw('M-43 -88Q-42 -116 -13 -126',null,milk,6);
-   draw('M-111 -7C-79 -49 -90 -119 -88 -149L-53 -149L-48 -83L-33 -52L-77 25Z',blue);
-   draw('M-88 -149Q-74 -160 -53 -149Q-69 -139 -88 -149Z',milk,ink,5);
-   draw('M-67 -119L-65 -93',null,milk,5);
-   draw('M49 -42L114 -74L127 -44L63 -9Z',scarlet);
-   draw('M-29 -30Q-17 -111 112 -113L119 -80Q48 -75 34 -23Z',blue);
-   draw('M24 -69Q46 -90 86 -94',null,milk,6);
-   // Ventricles and descending coronary branches
-   draw('M-10 -46C43 -80 105 -43 118 13C127 57 115 143 91 173C69 199 -35 152 -81 106C-130 57 -138 6 -109 -29C-87 -54 -51 -60 -10 -46Z',scarlet);
-   draw('M104 -11C131 15 116 133 89 169Q72 191 5 157C77 154 99 65 104 -11Z',shadow,null);
-   draw('M-117 20C-145 -42 -99 -93 -50 -77Q-14 -64 -27 -29C-40 -14 -79 -20 -117 20Z',red);
-   draw('M-90 -48Q-79 -60 -62 -57',null,milk,7);
-   const vessels='M-37 -27C11 -40 22 -3 26 23S20 96 66 148M24 18Q69 4 86 -22M28 66Q4 47 -30 55T-90 42M37 106Q15 103 -2 86M-28 55L-53 80M62 1L81 9';
-   draw(vessels,null,ink,11);draw(vessels,null,milk,4);
-   draw('M-91 15Q-77 0 -55 1M-69 86Q-57 102 -31 112M60 36L61 54',null,milk,8);
-   circle(-39,2,4,milk);
-   g.restore();
  }else if(id===4){
  // Screen-printed ridgelines, with a switchback trail to the summit.
  g.scale(.94,.94);
