@@ -18,7 +18,7 @@ function add(key,kind,id,title,method,describe){
   const stat=stats[key];
   if(!stat || !Number.isFinite(stat.value) || stat.value<=0 || !stat.count || profile.hidden?.includes(key))return;
   const group=({flight:'runs',bounce:'runs',turns:'rides',kwh:'rides',shifts:'rides'})[key]||'activities';
-  const coverage=stat.count+' of '+stat.total+' '+group+(stat.hours?' · '+stat.hours.toFixed(1)+' hours of contributing activities.':'.')+' Missing readings are excluded.';
+  const coverage=stat.count+' of '+stat.total+' '+group+(stat.hours?' · '+stat.hours.toFixed(1)+' hours':'')+'.'+(stat.count<stat.total?' Missing readings are excluded.':'');
   const card={id,kind,title,method,coverage,refresh(){Object.assign(this,describe(stat.value,stat))}};
   card.refresh();
   cards.push(card);
@@ -32,48 +32,48 @@ function airborne(s){
   return 'That’s '+duration+' with both feet off the ground while running.';
 }
 add('flight',1,'airborne','Time airborne',
-  'For each run, estimate the fraction of each minute spent on the ground from cadence and contact time. Subtract that from the time with running dynamics. Walk breaks and changes in pace make this an approximation.',
-  s=>({headline:'You were airborne for',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
+  'We used running cadence and ground contact time to estimate time on the ground, then subtracted it from the time with readings. Walk breaks and pace changes can affect the estimate.',
+  (s,stat)=>({headline:'You were airborne for',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:stat.hours?'For roughly '+fmt(s/(36*stat.hours))+'% of your recorded running time, neither foot was touching the ground.':'',label:'Time airborne'}));
 add('bounce',4,'vertical-oscillation','Vertical oscillation',
-  'Vertical oscillation measures how far your torso moves up and down with each step. For each run, we multiply the average rise by the estimated number of steps with readings. We count the upward motion once per step.',
+  'For each run, we multiplied average vertical oscillation by the estimated steps with readings. We counted each rise once and divided the total by Everest’s height (8,848.86 meters).',
   m=>({headline:'Your vertical oscillation added up to',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles',
     copy:'All from a few centimeters of up-and-down movement with every running stride.',label:'Vertical oscillation',
-    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. This excludes elevation gain from climbing hills.'}));
+    detail:'Vertical oscillation measures the up-and-down movement of your torso with each running step. It doesn’t include elevation gained from climbing hills.'}));
 add('turns',2,'pedal-revolutions','Pedal revolutions',
-  'Average crank rpm × timer minutes with cadence readings. Each full turn counts once. Recorded zeros stay in the average.',
+  'We multiplied average crank rpm by minutes with cadence readings, including zeros.'+(profile.crankMm?' For each foot, we multiplied total turns by the circumference of a circle with a '+profile.crankMm+' mm crank radius, assuming the same crank length on every ride.':''),
   n=>{
     const mm=profile.crankMm;
     const miles=n*2*Math.PI*mm/1609344;
     return {number:fmt(n),label:'Pedal turns',
       unit:mm?'About '+fmt(miles)+' miles in circles':'',
-      copy:mm?'That’s how far each foot traveled around the crank.':fmt(n*2)+' individual pedal strokes.',
-      detail:mm?'Each pedal follows a circle with a radius of '+mm+' mm. Multiply the circumference by '+fmt(n)+' turns to estimate the path of each pedal relative to the bike. This assumes the same crank length on every contributing ride.':''};
+      copy:mm?'That’s how far each foot traveled around the crank.':fmt(n*2)+' individual pedal strokes.'};
+
   });
 add('shifts',7,'shifts','Gear shifts',
-  'Each front or rear gear change recorded in a FIT file counts once. A change at both derailleurs counts as two.',
+  'Each recorded front or rear shift counts once. Shifting both counts twice. Favorite gear is based on time, including coasting. We exclude pauses, unknown gears and rides where gear time exceeds timer time by more than 1%.',
   (n,s)=>{
     const minutes=Math.round(s.favoriteSeconds/60);
     const duration=minutes>0?' · '+Math.floor(minutes/60)+'h\u00a0'+pad(minutes%60)+'m':'';
     const unit=s.favorite?'Favorite gear: '+s.favorite.replace('x','\u00a0×\u00a0')+duration:'';
     return {number:fmt(n),unit,copy:profile.shiftCopy||'',label:'Gear shifts',
-      detail:fmt(s.front)+' front shifts + '+fmt(s.rear)+' rear shifts. The busiest ride logged '+fmt(s.peak)+' shifts.'+
-      (s.favorite?' The '+s.favorite.replace('x',' × ')+' combination led with '+(s.favoriteSeconds/3600).toFixed(1)+' of '+(s.knownSeconds/3600).toFixed(1)+' hours of known gear time. Includes coasting. Excludes recorded timer stops, time before the first known gear and sessions where gear time exceeds timer time by more than 1%. All shift events still count.':'')};
+      detail:fmt(s.rear)+' rear shifts and '+fmt(s.front)+' front shifts. Your busiest ride recorded '+fmt(s.peak)+' shifts.'+
+      (s.favorite&&s.knownSeconds?' You spent '+fmt(100*s.favoriteSeconds/s.knownSeconds)+'% of your recorded gear time in '+s.favorite.replace('x',' × ')+'.':'')};
   });
 add('beats',3,'heartbeats','Heartbeats',
   'Multiply average heart rate by timer minutes for each activity. Sum the results before rounding.',
   n=>({number:fmt(n),label:'Heartbeats',unit:'An estimated '+fmt(Math.round(n*ml/1000000)*1000)+' liters of blood pumped',
-    detail:'The example assumes '+ml+' mL of blood per beat. Garmin recorded heart rate. Volume per beat varies by person and effort. Try a different assumption below.'}));
+    detail:'Garmin records heart rate. We estimate blood volume using '+ml+' mL per beat. The actual amount varies by person and effort.'}));
 add('calories',6,'calories','Calories',
-  'Sum of the recorded calorie estimates for workouts with data. '+(profile.calorieSource||''),
+  'We added the recorded calorie estimates and divided by 200 calories per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone. '+(profile.calorieSource||''),
   n=>({headline:'You burned the equivalent of',number:fmt(n/200),unit:'ice cream cones',label:'Ice cream cones',
-    copy:fmt(n)+' calories burned across recorded workouts.',
-    detail:fmt(n)+' kcal ÷ 200 kcal per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone.'}));
+    copy:fmt(n)+' calories burned across recorded workouts.'}));
+
 add('kwh',5,'human-generator','Human generator',
-  'Mean recorded watts × timer seconds × the fraction of samples with power, divided by 3,600,000. Recorded zeros count. This estimates mechanical work at the bike.',
+  'We multiplied average cycling power by time with power readings, including zeros, and converted the result to kWh. The value assumes perfect conversion to electricity at the rate below. Real equipment would lose some energy.',
   k=>({number:'$'+(k*cents/100).toFixed(2),label:'Electricity',
     unit:'Estimated value of '+k.toFixed(1)+' kWh of cycling energy',
-    copy:'Your least profitable side hustle.',
-    detail:'At '+cents+'¢ per kWh, this assumes perfect conversion to electricity. Real equipment would lose some energy.'}));
+    copy:'Your least profitable side hustle.'}));
+
 
 const statsCards=cards.slice(1);
 const total=statsCards.length;
@@ -142,7 +142,7 @@ function openMath(){
     slider.oninput=()=>{
       if(heart)ml=+slider.value;else cents=+slider.value;
       d.refresh();
-      $('#why').textContent=d.detail;
+      if(heart)$('#why').textContent=d.detail;
       $('output').textContent=heart?ml+' mL × '+fmt(stats.beats.value)+' beats ≈ '+fmt(stats.beats.value*ml/1000)+' liters':
         cents+'¢ per kWh × '+stats.kwh.value.toFixed(3)+' kWh ≈ '+d.number;
       $('.number').textContent=d.number;
@@ -370,4 +370,5 @@ async function send(payload){
 }
 $('#send').onclick=()=>send({title:document.title,url:$('#url').value});
 $('#picture').onclick=()=>send({files:[file]});
+
 
