@@ -33,11 +33,11 @@ function airborne(s){
 }
 add('flight',1,'airborne','Time airborne',
   'We used running cadence and ground contact time to estimate time on the ground, then subtracted it from the time with readings. Walk breaks and pace changes can affect the estimate.',
-  (s,stat)=>({headline:'You were airborne for',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:stat.hours?'For roughly '+fmt(s/(36*stat.hours))+'% of your recorded running time, neither foot was touching the ground.':'',label:'Time airborne'}));
+  (s,stat)=>({headline:'You were airborne for',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:stat.hours?'For roughly '+fmt(s/(36*stat.hours))+'% of your recorded running time, neither foot was touching the ground.':'',label:'Airborne\nwhile running'}));
 add('bounce',4,'vertical-oscillation','Vertical oscillation',
   'For each run, we multiplied average vertical oscillation by the estimated steps with readings. We counted each rise once and divided the total by Everest’s height (8,848.86 meters).',
-  m=>({headline:'Your vertical oscillation added up to',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles',
-    copy:'All from a few centimeters of up-and-down movement with every running stride.',label:'Vertical oscillation',
+  m=>({headline:'Your vertical oscillation added up to',number:(m/1609.344).toFixed(1)+' miles',unit:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',
+    copy:'All from a few centimeters of up-and-down movement with every running stride.',label:'Vertical\noscillation',
     detail:'Vertical oscillation measures the up-and-down movement of your torso with each running step. It doesn’t include elevation gained from climbing hills.'}));
 add('turns',2,'pedal-revolutions','Pedal revolutions',
   'We multiplied average crank rpm by minutes with cadence readings, including zeros.'+(profile.crankMm?' For each foot, we multiplied total turns by the circumference of a circle with a '+profile.crankMm+' mm crank radius, assuming the same crank length on every ride.':''),
@@ -64,13 +64,13 @@ add('beats',3,'heartbeats','Heartbeats',
   n=>({number:fmt(n),label:'Heartbeats',unit:'An estimated '+fmt(Math.round(n*ml/1000000)*1000)+' liters of blood pumped',
     detail:'Garmin records heart rate. We estimate blood volume using '+ml+' mL per beat. The actual amount varies by person and effort.'}));
 add('calories',6,'calories','Calories',
-  'We added the recorded calorie estimates and divided by 200 calories per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone. '+(profile.calorieSource||''),
-  n=>({headline:'You burned the equivalent of',number:fmt(n/200),unit:'ice cream cones',label:'Ice cream cones',
+  'We added the recorded calorie estimates and divided by 200 calories per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone.',
+  n=>({headline:'You burned the equivalent of',number:fmt(n/200),unit:'ice cream cones',label:'Calories burned',posterSuffix:' cones',
     copy:fmt(n)+' calories burned across recorded workouts.'}));
 
 add('kwh',5,'human-generator','Human generator',
   'We multiplied average cycling power by time with power readings, including zeros, and converted the result to kWh. The value assumes perfect conversion to electricity at the rate below. Real equipment would lose some energy.',
-  k=>({number:'$'+(k*cents/100).toFixed(2),label:'Electricity',
+  k=>({number:'$'+(k*cents/100).toFixed(2),label:'Pedal-powered\nelectricity',posterPrefix:'≈ ',
     unit:'Estimated value of '+k.toFixed(1)+' kWh of cycling energy',
     copy:'Your least profitable side hustle.'}));
 
@@ -160,6 +160,7 @@ function miniature(d){
   a.setAttribute('aria-hidden','true');
   return a;
 }
+function posterValue(card){return (card.posterPrefix||'')+card.number+(card.posterSuffix||'')}
 function poster(){
   const rows=$('#results');
   rows.replaceChildren();
@@ -169,7 +170,7 @@ function poster(){
     const [bg,fg]=colors[d.kind];
     item.style.backgroundColor=bg;item.style.color=fg;
     const label=document.createElement('span'),value=document.createElement('strong');
-    label.textContent=d.label;value.textContent=d.number;
+    label.textContent=d.label;value.textContent=posterValue(d);
     item.append(miniature(d),label,value);
     item.onclick=()=>show(ids.indexOf(d.id));
     rows.append(item);
@@ -299,11 +300,12 @@ function story(){
       ctx.fillStyle=color;ctx.fillRect(68,Math.round(y),944,Math.ceil(step)-5);
       const art=miniature(card),h=Math.min(141,step-14),middle=y+step/2-3;
       ctx.drawImage(art,80,middle-h/2,h*288/242,h);
-      if(card.kind===4){
-        line('Vertical',258,middle-6,40,txt,337);
-        line('oscillation',258,middle+37,40,txt,337);
-      }else line(card.label,258,middle+15,43,txt,337);
-      line(card.number,982,middle+20,57,txt,365,'bold','right');
+      const [first,second]=card.label.split('\n');
+      if(second){
+        line(first,258,middle-6,40,txt,337);
+        line(second,258,middle+37,40,txt,337);
+      }else line(first,258,middle+15,43,txt,337);
+      line(posterValue(card),982,middle+20,57,txt,365,'bold','right');
     });
     line(closing,70,1634,39,milk);
     line('THROUGH '+asOf.toUpperCase(),70,1704,31,lime);

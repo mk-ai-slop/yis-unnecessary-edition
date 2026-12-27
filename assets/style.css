@@ -44,7 +44,7 @@ footer{position:relative;padding-top:15px;border-top:1px solid}
 #results{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:3px;min-height:0;height:min(92%,calc(var(--rows) * 15svh))}
 #results button{display:grid;grid-template-columns:18% 40% 42%;align-items:center;text-align:left;min-width:0;padding:0 4% 0 1%;letter-spacing:-.035em;font-weight:bold;font-size:clamp(14px,1.65vw,34px);line-height:1}
 #results canvas{height:100%;width:100%;min-height:0;object-fit:contain;padding:4px 0}
-#results span{margin-left:.5em}
+#results span{margin-left:.5em;white-space:pre-line}
 #results strong{text-align:right;font-size:clamp(17px,2.24vw,48px);letter-spacing:-.045em;white-space:nowrap}
 #results button:focus-visible{outline:3px solid white;z-index:3}
 #page[data-i="8"] .actions{width:100%}
