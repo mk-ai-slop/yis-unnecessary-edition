@@ -55,6 +55,7 @@ const profile = {
       "knownSeconds": 284979
     }
   },
+  "crankMm": 172.5,
   "shiftCopy": "This is why you went electronic.",
   "flightNote": "One day is 24 hours. Your total is also about 5.3 times your Ironman Ottawa finish time of 11 hours, 12 minutes and 21 seconds.",
   "calorieSource": "Garmin Connect via Apple Health."

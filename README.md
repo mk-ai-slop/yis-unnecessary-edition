@@ -22,3 +22,9 @@ Use --hide turns kwh to exclude pedal revolutions and bike power even if some fi
 ## Gear shifts
 
 The #shifts card uses sessions[].shifts in current Garmin MCP workout summaries. Fetch fresh summaries for every ride when migrating from older cached data. Count front and rear events separately and rank tooth combinations by timer-on seconds. Unknown intervals and sessions with gear durations over 101% of timer duration are excluded from the ranking. Keep counts from those sessions. No shift events means no card. The optional profile shiftCopy is specific to the athlete and persists on refresh.
+
+## Flow and share images
+
+The full path ends in #summary. The poster uses every supported card in the current order, including any changes made with the calculators in the open session. Shared URLs use the default assumptions. The last available comparison leads to a poster with a 1080 × 1920 PNG export. New comparisons need a poster label and a value in the card definition.
+
+Supply --crank-mm only for an athlete with a known crank length. The generator retains that edition's length on refresh. Without one, the revolutions slide skips the circular-distance estimate. Update asset version strings in tools/template.html and propagate the template to existing shells after changes.

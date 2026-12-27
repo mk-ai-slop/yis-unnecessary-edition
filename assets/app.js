@@ -1,92 +1,365 @@
+'use strict';
 const {stats,year,activities,asOf,initials}=profile;
+const $=s=>document.querySelector(s);
+const page=$('#page'),canvas=$('#art'),math=$('#math'),sharing=$('#sharing');
 const brand=initials+' / '+String(year).slice(-2);
 const stamp=asOf+' · '+activities+' activities';
-const beats=stats.beats?.value, energy=stats.kwh?.value;
-const fmt=x=>Math.round(x).toLocaleString('en-US');
-const cards=[null],ids=[''],kinds=[0];
+const tagline='You recorded everything. We counted the wrong things.';
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const pad=n=>String(n).padStart(2,'0');
+const ink='#151525',milk='#fff9e8',blue='#3031ed',lime='#d6ff42',pink='#ff9fc8',red='#ff552c';
+const colors=[[blue,milk,lime],[milk,ink,blue],[ink,milk,lime],[pink,ink,ink],
+  [red,ink,ink],[blue,milk,lime],['#97f1de',ink,blue],[lime,ink,blue],[ink,milk,lime]];
+const cards=[{id:'',kind:0,title:'Cover'}];
+let ml=100,cents=20;
+
+// Position varies by athlete. Art kind and URL slug never change.
 function add(key,kind,id,title,method,describe){
   const stat=stats[key];
-  if(!stat || !Number.isFinite(stat.value) || stat.value<=0 || !stat.count)return;
-  const {value,count,total,hours}=stat;
-  const [number,unit='',copy='',detail='']=describe(value);
+  if(!stat || !Number.isFinite(stat.value) || stat.value<=0 || !stat.count || profile.hidden?.includes(key))return;
   const group=({flight:'runs',bounce:'runs',turns:'rides',kwh:'rides',shifts:'rides'})[key]||'activities';
-  const coverage=count+' of '+total+' '+group+(hours?' · '+hours.toFixed(1)+' hours of contributing activities.':'.')+' Missing readings are excluded.';
-  cards.push([title,key==='calories'?title+' · '+count+' workouts':title,number,unit,copy,method,coverage,detail]);
-  ids.push(id); kinds.push(kind);
+  const coverage=stat.count+' of '+stat.total+' '+group+(stat.hours?' · '+stat.hours.toFixed(1)+' hours of contributing activities.':'.')+' Missing readings are excluded.';
+  const card={id,kind,title,method,coverage,refresh(){Object.assign(this,describe(stat.value,stat))}};
+  card.refresh();
+  cards.push(card);
 }
-add('flight',1,'airborne','Time airborne',"Estimate. For each run, subtract estimated foot contact time from time with running dynamics. Multiply timer seconds by the share of samples with contact data, then by (1 − steps per minute × contact milliseconds ÷ 60,000). Walk breaks, stops and changes in pace make this an approximation.",s=>[
-  (s/3600).toFixed(1)+' hours','', 'Both feet off the ground for '+(s/86400).toFixed(2)+' days.',profile.flightNote||'']);
-add('turns',2,'pedal-revolutions','Pedal revolutions',"Estimate. Average crank rpm × estimated timer minutes with cadence, based on the share of records with a reading. One full turn counts once, even though both legs helped. Recorded zeros stay in the average.",n=>[fmt(n)]);
-add('shifts',7,'shifts','Gear shifts',
-  'Each front or rear gear-change event in a Garmin FIT file counts once. If both derailleurs move, that counts as two shifts. Button presses are not recorded.',
+function airborne(s){
+  const days=s/86400;
+  if(days>=2.45 && days<2.5)return 'Nearly two and a half days without touching the ground.';
+  if(days<1)return 'Both feet off the ground, one stride at a time.';
+  return 'Both feet off the ground for about '+days.toFixed(1)+' days.';
+}
+add('flight',1,'airborne','Time airborne',
+  'For each run, estimate the fraction of each minute spent on the ground from cadence and contact time. Subtract that from the time with running dynamics. Walk breaks and changes in pace make this an approximation.',
+  s=>({number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
+add('bounce',4,'vertical-oscillation','Vertical oscillation',
+  'Multiply the estimated steps with vertical oscillation readings by the average upward movement of the torso per step. Only the upward part counts.',
+  m=>({number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of vertical motion',
+    copy:'And that’s just the bouncing.',label:'Vertical bounce',
+    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. Even a flat run adds to this total.'}));
+add('turns',2,'pedal-revolutions','Pedal revolutions',
+  'Average crank rpm × timer minutes with cadence readings. Each full turn counts once. Recorded zeros stay in the average.',
   n=>{
-    const s=stats.shifts;
-    const minutes=Math.round(s.favoriteSeconds/60);
-    const duration=minutes>0 ? ' · '+Math.floor(minutes/60)+'h\u00a0'+String(minutes%60).padStart(2,'0')+'m' : '';
-    const favorite=s.favorite ? 'Favorite gear: '+s.favorite.replace('x','\u00a0×\u00a0')+duration : '';
-    const detail=fmt(s.front)+' front shifts + '+fmt(s.rear)+' rear shifts. The busiest ride logged '+fmt(s.peak)+' shifts.'+
-      (s.favorite?' The '+s.favorite.replace('x',' × ')+' combination led with '+(s.favoriteSeconds/3600).toFixed(1)+' of '+(s.knownSeconds/3600).toFixed(1)+' hours of known gear time. Ranked by estimated time in gear, including coasting. Excludes recorded timer stops, time before the first known gear, and sessions where gear time exceeds timer time by more than 1%. All shift events still count.':'');
-    return [fmt(n),favorite,profile.shiftCopy||'',detail]
+    const mm=profile.crankMm;
+    const miles=n*2*Math.PI*mm/1609344;
+    return {number:fmt(n),label:'Pedal turns',
+      unit:mm?'About '+fmt(miles)+' miles in circles':'',
+      copy:mm?'That’s how far each foot traveled around the crank.':fmt(n*2)+' individual pedal strokes.',
+      detail:mm?'Each pedal follows a circle with a radius of '+mm+' mm. Multiply the circumference by '+fmt(n)+' turns to estimate the path of each pedal relative to the bike. This assumes the same crank length on every contributing ride.':''};
   });
-add('beats',3,'heartbeats','Heartbeats',"Estimate. Average heart rate × timer minutes for each activity, summed before rounding.",n=>[
-  fmt(n),'About '+fmt(Math.round(n/10000)*1000)+' liters of blood pumped','Assuming 100 mL per beat.',"Garmin recorded heart rate, but it cannot tell us your volume per beat. The 100 mL example is a round assumption. Actual stroke volume varies with effort and person. Try a different assumption below."]);
-add('bounce',4,'vertical-oscillation','Vertical Oscillation',"Estimate. For each run, multiply the estimated steps with vertical oscillation data by the average rise of your torso per step. Count the upward part once, even on flat roads.",m=>[
-  (m/1609.344).toFixed(1)+' miles','About '+(m/8848.86).toFixed(m<88488?1:0)+' Everests',"All that vertical motion, and the finish line was still straight ahead.",
-  fmt(m)+' meters of cumulative upward movement ÷ 8,848.86 meters above sea level = '+(m/8848.86).toFixed(1)+' Everest heights. This measures motion, not elevation gain.']);
-add('kwh',5,'human-generator','Human generator',"Estimate. Mean recorded watts × timer seconds × the fraction of samples with power, divided by 3,600,000. Recorded zeros count. This represents mechanical work at the bike.",k=>[
-  k.toFixed(1)+' kWh','$'+(k*.2).toFixed(2)+' worth of electricity','Your least profitable side hustle.',
-  'At an example rate of $0.20 per kWh, '+k.toFixed(3)+' kWh would cost $'+(k*.2).toFixed(2)+'. This assumes perfect conversion. Actual generation would lose energy.']);
-add('calories',6,'calories','Calories','Sum of recorded workout calories. '+(profile.calorieSource||''),n=>[
-  fmt(n),'≈ '+fmt(n/200)+' ice cream cones','',fmt(n)+" kcal ÷ 200 kcal per <a style=\"display:inline;margin:0\" href=\"https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html\" target=\"_blank\" rel=\"noopener\">McDonald’s vanilla cone</a>, rounded to the nearest cone."]);
-document.querySelector('#brand').textContent=brand;
-document.querySelector('dialog small').textContent=profile.name+' · Garmin · '+year;
+add('shifts',7,'shifts','Gear shifts',
+  'Each front or rear gear change recorded in a FIT file counts once. A change at both derailleurs counts as two.',
+  (n,s)=>{
+    const minutes=Math.round(s.favoriteSeconds/60);
+    const duration=minutes>0?' · '+Math.floor(minutes/60)+'h\u00a0'+pad(minutes%60)+'m':'';
+    const unit=s.favorite?'Favorite gear: '+s.favorite.replace('x','\u00a0×\u00a0')+duration:'';
+    return {number:fmt(n),unit,copy:profile.shiftCopy||'',label:'Gear shifts',
+      detail:fmt(s.front)+' front shifts + '+fmt(s.rear)+' rear shifts. The busiest ride logged '+fmt(s.peak)+' shifts.'+
+      (s.favorite?' The '+s.favorite.replace('x',' × ')+' combination led with '+(s.favoriteSeconds/3600).toFixed(1)+' of '+(s.knownSeconds/3600).toFixed(1)+' hours of known gear time. Includes coasting. Excludes recorded timer stops, time before the first known gear and sessions where gear time exceeds timer time by more than 1%. All shift events still count.':'')};
+  });
+add('beats',3,'heartbeats','Heartbeats',
+  'Multiply average heart rate by timer minutes for each activity. Sum the results before rounding.',
+  n=>({number:fmt(n),label:'Heartbeats',unit:'An estimated '+fmt(Math.round(n*ml/1000000)*1000)+' liters of blood pumped',
+    detail:'The example assumes '+ml+' mL of blood per beat. Garmin recorded heart rate. Volume per beat varies by person and effort. Try a different assumption below.'}));
+add('calories',6,'calories','Calories',
+  'Sum of the recorded calorie estimates for workouts with data. '+(profile.calorieSource||''),
+  n=>({number:fmt(n/200),unit:'Ice cream cones',label:'Ice cream cones',
+    copy:fmt(n)+' calories burned across recorded workouts.',
+    detail:fmt(n)+' kcal ÷ 200 kcal per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone.'}));
+add('kwh',5,'human-generator','Human generator',
+  'Mean recorded watts × timer seconds × the fraction of samples with power, divided by 3,600,000. Recorded zeros count. This estimates mechanical work at the bike.',
+  k=>({number:'$'+(k*cents/100).toFixed(2),label:'Electricity',
+    unit:'Estimated value of '+k.toFixed(1)+' kWh of cycling energy',
+    copy:'Your least profitable side hustle.',
+    detail:'At '+cents+'¢ per kWh, this assumes perfect conversion to electricity. Real equipment would lose some energy.'}));
 
-const $=s=>document.querySelector(s),c=$('canvas'),modal=$('dialog'),page=$('#page');
-let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,time=.4,last=0;
-const ink='#151525',milk='#fff9e8',blue='#3031ed',lime='#d6ff42',pink='#ff9fc8',red='#ff552c';
-const colors=[[blue,milk,lime],[milk,ink,blue],[ink,milk,lime],[pink,ink,ink],[red,ink,ink],[blue,milk,lime],["#97f1de",ink,blue],[lime,ink,blue]];
-function toggle(){ $('#pause').textContent=paused?'Play':'Pause';$('#pause').classList.toggle('off',paused)}
-$('#pause').onclick=()=>{paused=!paused;toggle()};toggle();
-function frame(now){if(!paused&&!modal.open&&now-last>32){time+=Math.min((now-last)/1000,.05);last=now;paint(c,kinds[i],time)}requestAnimationFrame(frame)}
-let ml=100,cents=20;
-function controls(){
- const heart=kinds[i]===3;if(!heart&&kinds[i]!==5)return;
- const el=$('#details');
- el.innerHTML+='<label for="adjust">'+(heart?'Assumed mL per beat':'Electricity rate in cents per kWh')+'</label><input type="range" id="adjust" min="'+(heart?60:5)+'" max="'+(heart?160:60)+'" step="'+(heart?5:1)+'" value="'+(heart?ml:cents)+'"><output for="adjust" aria-live="polite"></output>'+(heart?'<a href="https://pubmed.ncbi.nlm.nih.gov/1529949/" target="_blank" rel="noopener">Study of stroke volume during exercise</a>':'');
- let slider=$('#adjust');slider.oninput=()=>{if(heart){ml=+slider.value;let liters=beats*ml/1000;$('output').textContent=ml+' mL × '+Math.round(beats).toLocaleString('en-US')+' beats ≈ '+Math.round(liters).toLocaleString('en-US')+' liters';cards[i][3]='About '+(Math.round(liters/1000)*1000).toLocaleString('en-US')+' liters of blood pumped';cards[i][4]='Assuming '+ml+' mL per beat.'}else{cents=+slider.value;let price='$'+(energy*cents/100).toFixed(2);$('output').textContent=cents+'¢ per kWh × '+energy.toFixed(3)+' kWh ≈ '+price;cards[i][3]=price+' worth of electricity';cards[i][4]='At '+cents+'¢ per kWh, assuming perfect conversion. Your least profitable side hustle.'}
- $('.unit').textContent=cards[i][3];$('.copy p').textContent=cards[i][4]};slider.oninput()
+const statsCards=cards.slice(1);
+const total=statsCards.length;
+cards.push({id:'summary',kind:8,title:'Year in Sport'});
+const ids=cards.map(d=>d.id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let i=0,paused=reduce.matches,time=.4,last=0,numberFrame=0;
+const seen=new Set();
+const current=()=>cards[i];
+const onPoster=()=>current().kind===8;
+const chapter=(n)=>pad(n)+' / '+pad(total);
+const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const closing=activities+' activities. '+(words[total]||String(total)).replace(/^./,x=>x.toUpperCase())+' completely unnecessary '+(total===1?'stat.':'stats.');
+$('#brand').textContent=brand;
+$('#math small').textContent=profile.name+' · Garmin · '+year;
+function setPlayer(){
+  const action=paused?'Play animation':'Pause animation';
+  $('#pause').setAttribute('aria-label',action);
+  $('#pause').title=action;
+  $('#pause').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="'+
+    (paused?'M7 4L20 12L7 20Z':'M5 4H10V20H5ZM14 4H19V20H14Z')+'"/></svg>';
+}
+function renderArt(){if(!onPoster())paint(canvas,current().kind,time)}
+function frame(now){
+  if(!paused&&!math.open&&!sharing.open&&!onPoster()&&now-last>32){
+    time+=Math.min((now-last)/1000,.05);last=now;renderArt();
+  }
+  requestAnimationFrame(frame);
+}
+function finishNumber(){
+  cancelAnimationFrame(numberFrame);
+  if($('.number'))$('.number').textContent=current().number;
+}
+function countUp(d){
+  if(seen.has(d.id)||paused||reduce.matches)return;
+  seen.add(d.id);
+  const el=$('.number'),parts=d.number.match(/^(\$?)([\d,.]+)(.*)$/);
+  if(!parts)return;
+  const [,prefix,raw,unit]=parts,amount=Number(raw.replaceAll(',',''));
+  const places=raw.includes('.')?raw.split('.')[1].length:0;
+  const start=performance.now();
+  const tick=now=>{
+    const u=Math.min(1,Math.max(0,(now-start)/550));
+    if(u===1){el.textContent=d.number;return}
+    const val=amount*(1-Math.pow(1-u,3));
+    el.textContent=prefix+(places?val.toFixed(places):fmt(val))+unit;
+    numberFrame=requestAnimationFrame(tick);
+  };
+  tick(start);
+}
+$('#pause').onclick=()=>{paused=!paused;finishNumber();setPlayer()};
+setPlayer();
+
+function openMath(){
+  finishNumber();
+  const d=current(),heart=d.kind===3;
+  const el=$('#details');
+  el.innerHTML='<p>'+d.method+'</p><b>Coverage</b>'+d.coverage+
+    (d.detail?'<b>Behind the number</b><span id="why">'+d.detail+'</span>':'');
+  if(heart||d.kind===5){
+    el.insertAdjacentHTML('beforeend','<label for="adjust">'+(heart?'Assumed mL per beat':'Electricity rate in cents per kWh')+
+      '</label><input type="range" id="adjust" min="'+(heart?60:5)+'" max="'+(heart?160:60)+'" step="'+(heart?5:1)+
+      '" value="'+(heart?ml:cents)+'"><output for="adjust" aria-live="polite"></output>'+
+      (heart?'<a href="https://pubmed.ncbi.nlm.nih.gov/1529949/" target="_blank" rel="noopener">Study of stroke volume during exercise</a>':''));
+    const slider=$('#adjust');
+    slider.oninput=()=>{
+      if(heart)ml=+slider.value;else cents=+slider.value;
+      d.refresh();
+      $('#why').textContent=d.detail;
+      $('output').textContent=heart?ml+' mL × '+fmt(stats.beats.value)+' beats ≈ '+fmt(stats.beats.value*ml/1000)+' liters':
+        cents+'¢ per kWh × '+stats.kwh.value.toFixed(3)+' kWh ≈ '+d.number;
+      $('.number').textContent=d.number;
+      $('.sr').textContent=d.number;
+      $('.unit').textContent=d.unit;
+    };
+    slider.oninput();
+  }
+  math.showModal();math.scrollTop=0;
+}
+
+function miniature(d){
+  const a=document.createElement('canvas');
+  paint(a,d.kind,1.34,288,242);
+  a.setAttribute('aria-hidden','true');
+  return a;
+}
+function poster(){
+  const rows=$('#results');
+  rows.replaceChildren();
+  rows.style.setProperty('--rows',total);
+  for(const d of statsCards){
+    const item=document.createElement('button');
+    const [bg,fg]=colors[d.kind];
+    item.style.backgroundColor=bg;item.style.color=fg;
+    const label=document.createElement('span'),value=document.createElement('strong');
+    label.textContent=d.label;value.textContent=d.number;
+    item.append(miniature(d),label,value);
+    item.onclick=()=>show(ids.indexOf(d.id));
+    rows.append(item);
+  }
 }
 function locate(){return Math.max(0,ids.indexOf(location.hash.slice(1)))}
-function syncLink(){const url=new URL(location.href);url.hash=ids[i];if(url.href!==location.href)history.replaceState(null,'',url);document.title=profile.name+' · '+profile.year+' · '+(i?cards[i][0]+' · ':'')+'Year in Sport: Unnecessary Edition'}
-window.addEventListener('hashchange',()=>{document.querySelectorAll('dialog[open]').forEach(x=>x.close());show(locate())});
-function show(n){i=(n+cards.length)%cards.length;syncLink();page.dataset.i=kinds[i];['--bg','--fg','--accent'].forEach((k,j)=>document.body.style.setProperty(k,colors[kinds[i]][j]));document.body.style.background=colors[kinds[i]][0];
-const d=cards[i];$('#chap').textContent=i?'Unnecessary Edition':profile.name;
-$('.copy').innerHTML=i?'<div class="eyebrow">'+stamp+'</div><h2>'+d[1]+'</h2><div class="number">'+d[2]+'</div><div class="unit">'+d[3]+'</div><p>'+d[4]+'</p><button class="link">How was it calculated?</button>':'<h1>Year in<br>Sport<em>Unnecessary<br>Edition</em></h1><p>Because the regular Year in Sport wasn’t weird enough for a quirky person like you.</p><div class="meta">'+stamp+'</div>';
-if(kinds[i]===5) $('.copy p').textContent='At '+cents+'¢ per kWh, assuming perfect conversion. Your least profitable side hustle.';if(i)$('.link').onclick=()=>{$('#details').innerHTML='<p>'+d[5]+'</p><b>Coverage</b>'+d[6]+(d[7]?'<b>Behind the number</b>'+d[7]:'');controls();modal.showModal();modal.scrollTop=0};
-$('.copy').classList.remove('pop');void $('.copy').offsetHeight;$('.copy').classList.add('pop');
-$('#back').classList.toggle('hide',!i);$('#next').textContent=i===cards.length-1?'Replay':i?'Next':'Start recap';document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-current',j===i));paint(c,kinds[i],time)}
-cards.forEach((d,j)=>{let b=document.createElement('button');b.ariaLabel=j?d[0]:'Cover';b.title=b.ariaLabel;b.onclick=()=>show(j);$('nav').append(b)});
-$('#brand').onclick=()=>show(0);$('#back').onclick=()=>show(i-1);$('#next').onclick=()=>show(i+1);$('#close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()};
-onkeydown=e=>{if(document.querySelector("dialog[open]"))return;if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft'&&i)show(i-1)};
-let touch;page.ontouchstart=e=>touch=e.touches[0];page.ontouchend=e=>{if(!touch)return;let a=e.changedTouches[0],dx=a.clientX-touch.clientX;if(Math.abs(dx)>45&&Math.abs(dx)>1.3*Math.abs(a.clientY-touch.clientY)&&(dx<0||i))show(i+(dx<0?1:-1));touch=null};onresize=()=>paint(c,kinds[i],time);show(locate());requestAnimationFrame(frame)
-const sharing=$('#sharing'),feedback=$('#feedback');
-function story(){
- const b=document.createElement('canvas');b.width=1080;b.height=1920;const ctx=b.getContext('2d'),[bg,fg,highlight]=colors[kinds[i]],d=cards[i];ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920);
- function line(text,y,size,color=fg){ctx.font='bold '+size+'px Arial';ctx.fillStyle=color;ctx.fillText(text,74,y,932)}
- line(brand+'     •     YEAR IN SPORT',204,38);ctx.fillRect(74,245,932,4);
- line(d?d[0]:'Year in Sport',398,84);
- line(d?d[2]:'Unnecessary Edition',565,d?161:94,highlight);
- if(d&&d[3])line(d[3],668,52);
- const copy=d?d[4]:'Because the regular Year in Sport wasn’t weird enough for a quirky person like you.';
- ctx.font='44px Arial';ctx.fillStyle=fg;let row='',y=d&&d[3]?754:674;
- for(const word of copy.split(' ')){if(ctx.measureText(row+word).width>925){ctx.fillText(row,74,y);row='';y+=55}row+=word+' '}ctx.fillText(row,74,y);
- const art=document.createElement('canvas');paint(art,kinds[i],1.34,1000,760);ctx.drawImage(art,40,888,1000,760);
- line(stamp.toUpperCase(),1710,34);line('UNNECESSARY EDITION',1772,34);return b
+function syncLink(){
+  const url=new URL(location.href);
+  url.hash=current().id;
+  if(url.href!==location.href)history.replaceState(null,'',url);
+  document.title=profile.name+' · '+year+' · '+(onPoster()?'Summary · ':i?current().title+' · ':'')+'Year in Sport: Unnecessary Edition';
 }
-let file,shareURL;
-$('#share').onclick=()=>{const d=cards[i];$('#subject').textContent=d?d[0]:'Year in Sport';$('#what').textContent=d?'The link opens this card. Anyone with it can browse the full recap.':'The link opens the full recap.';$('#url').value=location.href;feedback.textContent='';$('#send').hidden=!navigator.share;$('#send').style.display=navigator.share?'block':'none';$('#picture').style.display='none';$('#save').style.display='none';$('#preview').removeAttribute('src');sharing.showModal();sharing.scrollTop=0;
- const name=profile.year+'-'+profile.slug+'-'+(ids[i]||'year-in-sport')+'.png';story().toBlob(blob=>{if(!blob||!sharing.open)return;if(shareURL)URL.revokeObjectURL(shareURL);shareURL=URL.createObjectURL(blob);$('#preview').src=shareURL;$('#save').href=shareURL;$('#save').download=name;$('#save').style.display='block';file=new File([blob],name,{type:'image/png'});if(navigator.canShare?.({files:[file]}))$('#picture').style.display='block'},'image/png')};
-$('#dismiss').onclick=()=>sharing.close();$('#url').onclick=()=>$('#url').select();
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#url').value);feedback.textContent='Link copied.'}catch{$('#url').select();feedback.textContent='Copy the selected link.'}};
-async function send(payload){try{await navigator.share(payload)}catch(e){if(e.name!=='AbortError')feedback.textContent='Use Copy link or Save story instead.'}}
-$('#send').onclick=()=>send({title:document.title,url:$('#url').value});$('#picture').onclick=()=>send({files:[file]});
+function show(n,animate=true){
+  cancelAnimationFrame(numberFrame);
+  const prev=i;
+  i=Math.min(Math.max(n,0),cards.length-1);
+  syncLink();
+  const d=current(),end=onPoster(),copy=$('.copy');
+  page.dataset.i=d.kind;
+  ['--bg','--fg','--accent'].forEach((k,j)=>document.body.style.setProperty(k,colors[d.kind][j]));
+  $('#art').hidden=end;$('#results').hidden=!end;
+  $('#pause').hidden=end;$('#share').hidden=end;
+  $('#chap').textContent=i&&!end?'Unnecessary Edition':'';
+  if(!i||end){
+    copy.innerHTML='<div class="athlete"></div><h1>Year in <br>Sport<em>Unnecessary <br>Edition</em></h1><p></p><div class="meta"></div>';
+    $('.athlete').textContent=profile.name+' · '+year;
+    $('.copy p').textContent=end?closing:tagline.replace('. We','.\nWe');
+    $('.meta').textContent=end?'Through '+asOf:stamp;
+    if(end)poster();
+  }else{
+    copy.innerHTML='<h2></h2><div class="number" aria-hidden="true"></div><span class="sr"></span><div class="unit"></div><p></p><button class="link">How was it calculated?</button>';
+    $('.copy h2').textContent=d.title;
+    $('.number').textContent=d.number;
+    $('.sr').textContent=d.number;
+    $('.unit').textContent=d.unit||'';
+    $('.copy p').textContent=d.copy||'';
+    $('.link').onclick=openMath;
+    countUp(d);
+  }
+  $('#back').hidden=!i;
+  $('#replay').hidden=!end;
+  $('#next').textContent=end?'Share my year':!i?'Start recap':i===total?'See summary':'Next';
+  $('#position').textContent=end?'':i?chapter(i):'';
+  document.querySelectorAll('nav button').forEach((b,j)=>{
+    b.setAttribute('aria-current',String(j===i));
+    b.classList.toggle('past',j<i);
+  });
+  renderArt();
+  if(animate&&!paused&&!reduce.matches){
+    const main=$('main');
+    main.getAnimations().forEach(a=>a.cancel());
+    main.animate([{opacity:.25,transform:'translateX('+(i<prev?-28:28)+'px)'},{opacity:1,transform:'translateX(0)'}],
+      {duration:270,easing:'cubic-bezier(.22,.76,.3,1)'});
+  }
+}
+cards.forEach((d,j)=>{
+  const b=document.createElement('button');
+  b.title=d.id==='summary'?'Summary':d.title;
+  b.setAttribute('aria-label',b.title);
+  b.onclick=()=>show(j);
+  $('nav').append(b);
+});
+$('#brand').onclick=$('#replay').onclick=()=>show(0);
+$('#back').onclick=()=>show(i-1);
+$('#next').onclick=()=>onPoster()?openShare():show(i+1);
+$('#close').onclick=()=>math.close();
+$('#dismiss').onclick=()=>sharing.close();
+for(const dialog of [math,sharing])dialog.onclick=e=>{
+  const box=dialog.getBoundingClientRect();
+  if(e.target===dialog&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))dialog.close();
+};
+window.addEventListener('hashchange',()=>{
+  for(const x of document.querySelectorAll('dialog[open]'))x.close();
+  show(locate());
+});
+window.addEventListener('keydown',e=>{
+  if(math.open||sharing.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'&&!onPoster())show(i+1);
+  if(e.key==='ArrowLeft'&&i)show(i-1);
+});
+let touch;
+page.ontouchstart=e=>{touch=e.touches.length===1?e.touches[0]:null};
+page.ontouchcancel=()=>{touch=null};
+page.ontouchend=e=>{
+  if(!touch)return;
+  const a=e.changedTouches[0],dx=a.clientX-touch.clientX;
+  if(Math.abs(dx)>45&&Math.abs(dx)>1.3*Math.abs(a.clientY-touch.clientY)&&
+    (dx<0?!onPoster():i>0)){
+    if(e.cancelable)e.preventDefault();
+    show(i+(dx<0?1:-1));
+  }
+  touch=null;
+};
+window.addEventListener('resize',renderArt);
+show(locate(),false);
+requestAnimationFrame(frame);
+
+// Story exports use the final values even if the count-up is still running.
+function story(){
+  const b=document.createElement('canvas');b.width=1080;b.height=1920;
+  const ctx=b.getContext('2d'),d=current(),[bg,fg,accent]=colors[d.kind];
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920);
+  function line(str,x,y,size,color=fg,maxWidth=940,face='bold',align='left'){
+    ctx.font=face+' '+size+'px Arial, sans-serif';
+    ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(str,x,y,maxWidth);
+  }
+  function wrap(text,y,size){
+    ctx.font='normal '+size+'px Arial, sans-serif';
+    let row='';
+    for(const word of text.split(' ')){
+      if(ctx.measureText(row+' '+word).width>925){
+        line(row,70,y,size,fg,940,'normal');row='';y+=size*1.18;
+      }
+      row+=(row?' ':'')+word;
+    }
+    if(row)line(row,70,y,size,fg,940,'normal');
+  }
+  line(profile.name.toUpperCase(),70,180,39,fg,750);
+  line(String(year),1010,180,39,fg,172,'bold','right');
+  ctx.fillStyle=fg;ctx.fillRect(70,213,940,4);
+  if(onPoster()){
+    line('Year in Sport',66,343,116);
+    line('Unnecessary Edition',66,439,83,lime,940,'italic bold');
+    const top=510,step=1036/total;
+    statsCards.forEach((card,index)=>{
+      const [color,txt]=colors[card.kind],y=top+index*step;
+      ctx.fillStyle=color;ctx.fillRect(68,Math.round(y),944,Math.ceil(step)-5);
+      const art=miniature(card),h=Math.min(141,step-14),middle=y+step/2-3;
+      ctx.drawImage(art,80,middle-h/2,h*288/242,h);
+      line(card.label,258,middle+15,43,txt,337);
+      line(card.number,982,middle+20,57,txt,365,'bold','right');
+    });
+    line(closing,70,1634,39,milk);
+    line('THROUGH '+asOf.toUpperCase(),70,1704,31,lime);
+    return b;
+  }
+  if(!i){
+    line('Year in Sport',65,411,141);
+    line('Unnecessary Edition',66,533,93,accent,940,'italic bold');
+    line('You recorded everything.',70,684,53,fg,940,'normal');
+    line('We counted the wrong things.',70,748,53,fg,940,'normal');
+  }else{
+    line(d.title,70,378,85);
+    line(d.number,65,545,161,accent);
+    if(d.unit)line(d.unit,70,649,54);
+    if(d.copy)wrap(d.copy,d.unit?744:665,45);
+  }
+  const art=document.createElement('canvas');
+  paint(art,d.kind,1.34,1000,760);
+  ctx.drawImage(art,40,851,1000,760);
+  line(stamp.toUpperCase(),70,1690,34);
+  line('UNNECESSARY EDITION',70,1750,34);
+  return b;
+}
+let file,shareURL,revision=0;
+const feedback=$('#feedback');
+function openShare(){
+  finishNumber();
+  const request=++revision;
+  const label=onPoster()?'Year in Sport':i?current().title:'Year in Sport';
+  $('#subject').textContent=label;
+  $('#what').textContent=onPoster()?'Save the poster or share the link to your summary. Anyone with the link can browse your recap.':
+    i?'The link opens this card. Anyone with it can browse the full recap.':'The link opens the full recap.';
+  $('#url').value=location.href;
+  feedback.textContent='';
+  $('#send').hidden=!navigator.share;
+  $('#picture').hidden=$('#save').hidden=true;
+  $('#preview').removeAttribute('src');
+  sharing.showModal();sharing.scrollTop=0;
+  const name=year+'-'+profile.slug+'-'+(current().id||'year-in-sport')+'.png';
+  story().toBlob(blob=>{
+    if(!sharing.open||request!==revision)return;
+    if(!blob){feedback.textContent='Image unavailable. You can still copy the link.';return}
+    if(shareURL)URL.revokeObjectURL(shareURL);
+    shareURL=URL.createObjectURL(blob);
+    $('#preview').src=$('#save').href=shareURL;
+    $('#save').download=name;
+    $('#save').hidden=false;
+    file=new File([blob],name,{type:'image/png'});
+    $('#picture').hidden=!(navigator.share&&navigator.canShare?.({files:[file]}));
+  },'image/png');
+}
+$('#share').onclick=openShare;
+$('#url').onclick=()=>$('#url').select();
+$('#copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('#url').value);feedback.textContent='Link copied.'}
+  catch{$('#url').select();feedback.textContent='Copy the selected link.'}
+};
+async function send(payload){
+  try{await navigator.share(payload)}
+  catch(e){if(e.name!=='AbortError')feedback.textContent='Use Copy link or Save story instead.'}
+}
+$('#send').onclick=()=>send({title:document.title,url:$('#url').value});
+$('#picture').onclick=()=>send({files:[file]});
+

@@ -10,6 +10,7 @@ for field in ['name','slug','initials','through','activities','summaries']:
 parser.add_argument('--calories', help='Optional JSON map of activity ID to kcal')
 parser.add_argument('--calorie-source',default='')
 parser.add_argument('--flight-note',default='')
+parser.add_argument('--crank-mm',type=float,help='Crank length for pedal travel in this edition')
 parser.add_argument('--hide', nargs='*', choices=['turns','beats','bounce','flight','kwh','shifts','calories'],
                     help='Override hidden metrics. Omit to keep this edition’s existing exclusions.')
 args = parser.parse_args()
@@ -95,6 +96,12 @@ if 'shifts' in stats:
 if not stats: raise ValueError('No supported data')
 profile = dict(name=args.name,slug=args.slug,initials=args.initials,year=end.year,
                asOf=end.strftime('%b %d, %Y'),activities=len(rows),stats=stats)
+if 'turns' in stats:
+    crank = args.crank_mm
+    if crank is None and previous.exists():
+        crank = json.loads(previous.read_text().split('=',1)[1].strip().rstrip(';')).get('crankMm')
+    if crank is not None and crank > 0:
+        profile['crankMm'] = crank
 if 'shifts' in stats and previous.exists():
     prior = json.loads(previous.read_text().split('=',1)[1].strip().rstrip(';'))
     if prior.get('shiftCopy'): profile['shiftCopy'] = prior['shiftCopy']
