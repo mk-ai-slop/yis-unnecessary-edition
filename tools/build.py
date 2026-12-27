@@ -10,7 +10,7 @@ for field in ['name','slug','initials','through','activities','summaries']:
 parser.add_argument('--calories', help='Optional JSON map of activity ID to kcal')
 parser.add_argument('--calorie-source',default='')
 parser.add_argument('--flight-note',default='')
-parser.add_argument('--hide', nargs='*', choices=['turns','beats','bounce','flight','kwh','calories'],
+parser.add_argument('--hide', nargs='*', choices=['turns','beats','bounce','flight','kwh','shifts','calories'],
                     help='Override hidden metrics. Omit to keep this edition’s existing exclusions.')
 args = parser.parse_args()
 end = datetime.date.fromisoformat(args.through)
@@ -21,6 +21,8 @@ fit = read(args.summaries)
 cal = read(args.calories) if args.calories else {}
 assert len({str(x['id']) for x in rows}) == len(rows)
 values, counts, hours = (collections.Counter() for _ in range(3))
+gear_time = collections.Counter()
+front = peak = 0
 runs = rides = 0
 for w in rows:
     day = datetime.date.fromisoformat(w['local'][:10])
@@ -39,6 +41,20 @@ for w in rows:
     add('calories',cal.get(key) or w.get('calories'))
     if not (run or ride): continue
     f = fit.get(key,{})
+    if ride:
+        changes = [s['shifts'] for s in f.get('sessions',[]) if s.get('shifts')]
+        if changes:
+            n = sum(s['front']+s['rear'] for s in changes)
+            add('shifts',n)
+            peak = max(peak,n)
+            front += sum(s['front'] for s in changes)
+            for session in f.get('sessions',[]):
+                times = session.get('shifts',{}).get('seconds_by_gear',{})
+                timer = session.get('total_timer_time') or t
+                # Round-off is normal for second-resolution FIT events. Exclude
+                # inconsistent timelines from gear ranking, never from counts.
+                if sum(times.values()) <= timer * 1.01:
+                    gear_time.update(times)
     n = f.get('records',0)
     if not n: continue
     samples = f['samples']
@@ -68,11 +84,20 @@ if hidden is None:
 stats = {}
 for k,v in values.items():
     if k in hidden: continue
-    total = runs if k in ('bounce','flight') else rides if k in ('turns','kwh') else len(rows)
+    total = runs if k in ('bounce','flight') else rides if k in ('turns','kwh','shifts') else len(rows)
     stats[k] = dict(value=round(v,6),count=counts[k],total=total,hours=round(hours[k],4))
+if 'shifts' in stats:
+    shifts = stats['shifts']
+    shifts.update(front=front, rear=shifts['value']-front, peak=peak)
+    if gear_time:
+        combo, duration = gear_time.most_common(1)[0]
+        shifts.update(favorite=combo, favoriteSeconds=duration, knownSeconds=sum(gear_time.values()))
 if not stats: raise ValueError('No supported data')
 profile = dict(name=args.name,slug=args.slug,initials=args.initials,year=end.year,
                asOf=end.strftime('%b %d, %Y'),activities=len(rows),stats=stats)
+if 'shifts' in stats and previous.exists():
+    prior = json.loads(previous.read_text().split('=',1)[1].strip().rstrip(';'))
+    if prior.get('shiftCopy'): profile['shiftCopy'] = prior['shiftCopy']
 if args.flight_note: profile['flightNote'] = escape(args.flight_note)
 if args.calorie_source: profile['calorieSource'] = escape(args.calorie_source)
 if hidden: profile['hidden'] = hidden

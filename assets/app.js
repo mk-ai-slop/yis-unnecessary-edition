@@ -9,7 +9,7 @@ function add(key,kind,id,title,method,describe){
   if(!stat || !Number.isFinite(stat.value) || stat.value<=0 || !stat.count)return;
   const {value,count,total,hours}=stat;
   const [number,unit='',copy='',detail='']=describe(value);
-  const group=({flight:'runs',bounce:'runs',turns:'rides',kwh:'rides'})[key]||'activities';
+  const group=({flight:'runs',bounce:'runs',turns:'rides',kwh:'rides',shifts:'rides'})[key]||'activities';
   const coverage=count+' of '+total+' '+group+(hours?' · '+hours.toFixed(1)+' hours of contributing activities.':'.')+' Missing readings are excluded.';
   cards.push([title,key==='calories'?title+' · '+count+' workouts':title,number,unit,copy,method,coverage,detail]);
   ids.push(id); kinds.push(kind);
@@ -17,6 +17,15 @@ function add(key,kind,id,title,method,describe){
 add('flight',1,'airborne','Time airborne',"Estimate. For each run, subtract estimated foot contact time from time with running dynamics. Multiply timer seconds by the share of samples with contact data, then by (1 − steps per minute × contact milliseconds ÷ 60,000). Walk breaks, stops and changes in pace make this an approximation.",s=>[
   (s/3600).toFixed(1)+' hours','', 'Both feet off the ground for '+(s/86400).toFixed(2)+' days.',profile.flightNote||'']);
 add('turns',2,'pedal-revolutions','Pedal revolutions',"Estimate. Average crank rpm × estimated timer minutes with cadence, based on the share of records with a reading. One full turn counts once, even though both legs helped. Recorded zeros stay in the average.",n=>[fmt(n)]);
+add('shifts',7,'shifts','Gear shifts',
+  'Each front or rear gear-change event in a Garmin FIT file counts once. If both derailleurs move, that counts as two shifts. Button presses are not recorded.',
+  n=>{
+    const s=stats.shifts;
+    const favorite=s.favorite ? 'Favorite gear: '+s.favorite.replace('x',' × ') : '';
+    const detail=fmt(s.front)+' front shifts + '+fmt(s.rear)+' rear shifts. The busiest ride logged '+fmt(s.peak)+' shifts.'+
+      (s.favorite?' The '+s.favorite.replace('x',' × ')+' combination led with '+(s.favoriteSeconds/3600).toFixed(1)+' of '+(s.knownSeconds/3600).toFixed(1)+' hours of known gear time. Ranked by estimated time in gear, including coasting. Excludes recorded timer stops, time before the first known gear, and sessions where gear time exceeds timer time by more than 1%. All shift events still count.':'');
+    return [fmt(n),favorite,profile.shiftCopy||'',detail]
+  });
 add('beats',3,'heartbeats','Heartbeats',"Estimate. Average heart rate × timer minutes for each activity, summed before rounding.",n=>[
   fmt(n),'About '+fmt(Math.round(n/10000)*1000)+' liters of blood pumped','Assuming 100 mL per beat.',"Garmin recorded heart rate, but it cannot tell us your volume per beat. The 100 mL example is a round assumption. Actual stroke volume varies with effort and person. Try a different assumption below."]);
 add('bounce',4,'vertical-oscillation','Vertical Oscillation',"Estimate. For each run, multiply the estimated steps with vertical oscillation data by the average rise of your torso per step. Count the upward part once, even on flat roads.",m=>[
@@ -33,7 +42,7 @@ document.querySelector('dialog small').textContent=profile.name+' · Garmin · '
 const $=s=>document.querySelector(s),c=$('canvas'),modal=$('dialog'),page=$('#page');
 let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,time=.4,last=0;
 const ink='#151525',milk='#fff9e8',blue='#3031ed',lime='#d6ff42',pink='#ff9fc8',red='#ff552c';
-const colors=[[blue,milk,lime],[milk,ink,blue],[ink,milk,lime],[pink,ink,ink],[red,ink,ink],[blue,milk,lime],["#97f1de",ink,blue]];
+const colors=[[blue,milk,lime],[milk,ink,blue],[ink,milk,lime],[pink,ink,ink],[red,ink,ink],[blue,milk,lime],["#97f1de",ink,blue],[lime,ink,blue]];
 function toggle(){ $('#pause').textContent=paused?'Play':'Pause';$('#pause').classList.toggle('off',paused)}
 $('#pause').onclick=()=>{paused=!paused;toggle()};toggle();
 function frame(now){if(!paused&&!modal.open&&now-last>32){time+=Math.min((now-last)/1000,.05);last=now;paint(c,kinds[i],time)}requestAnimationFrame(frame)}
@@ -79,4 +88,3 @@ $('#dismiss').onclick=()=>sharing.close();$('#url').onclick=()=>$('#url').select
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#url').value);feedback.textContent='Link copied.'}catch{$('#url').select();feedback.textContent='Copy the selected link.'}};
 async function send(payload){try{await navigator.share(payload)}catch(e){if(e.name!=='AbortError')feedback.textContent='Use Copy link or Save story instead.'}}
 $('#send').onclick=()=>send({title:document.title,url:$('#url').value});$('#picture').onclick=()=>send({files:[file]});
-

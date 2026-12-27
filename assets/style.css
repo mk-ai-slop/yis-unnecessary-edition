@@ -6,3 +6,10 @@ h2{max-width:none;font-size:clamp(30px,4vw,72px)}.unit{margin-top:10px}.unit:emp
 #share{font:700 14px Arial;padding:8px 14px;border:1px solid;border-radius:24px}.sharebar{display:flex;gap:12px;align-items:center}#sharing button:not(.round),#sharing a{padding:14px 15px;border-radius:20px;background:#151525;color:#fff9e8;display:block;width:100%;text-align:center;margin-top:10px;text-decoration:none;font-weight:bold}#sharing a{background:#3031ed}#sharing input{width:100%;font-size:16px;padding:10px;border:1px solid;border-radius:8px}#sharing .top{padding-top:20px}#feedback{display:block;margin-top:12px}#sharing p{margin:8px 0 18px}#preview{width:90px;float:right;border-radius:8px;margin:0 0 12px 12px}@media(max-width:620px){#chap{display:none}header{padding-bottom:9px}#page{padding-top:12px}}
 #page[data-i="6"] .copy p{font-size:clamp(25px,2.65vw,48px);font-weight:850;line-height:1.04;letter-spacing:-.045em;max-width:22ch}#page[data-i="6"] .number{font-size:clamp(50px,8vw,144px)}@media(max-width:760px){#page[data-i="6"] .number{font-size:17vw}#page[data-i="6"] .copy p{font-size:6.5vw}}@media(max-width:365px){.nav button{width:3.7vw}}
 
+
+@media(max-width:760px) and (max-height:629px) and (orientation:portrait){
+ #page{min-height:540px;padding-top:12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ .copy{margin-top:1.5vh}
+ .nav{gap:3px}
+}
+

@@ -77,6 +77,45 @@ function paint(c,id,t,width,height){
  }
  pedal(phase,true);
  circle(0,0,24,ink);circle(0,0,17,red);circle(0,0,9,milk);circle(0,0,5,ink);
+ }else if(id===7){
+   // Twelve sprockets on one axle. Highlight travels across the cassette.
+   const teeth=[30,27,24,21,19,17,16,15,14,13,12,11];
+   const tick=t*2.7+3, step=Math.floor(tick)%22, active=Math.min(step,22-step);
+   g.scale(.9,.9);g.rotate(-.32);
+   g.translate(-111,-14);
+   function disc(x,y,r,color){
+     g.beginPath();g.ellipse(x,y,r*.52,r,0,0,P*2);fill(color);
+   }
+   for(let k=0;k<12;k++){
+     const n=teeth[k],r=n*5.72,x=k*25,theta=t*.48;
+     const raised=k===active, col=raised?red:milk;
+     const ring=(off,color)=>{
+       g.beginPath();
+       for(let j=0;j<n;j++){
+         for(const [u,dr] of [[0,-8],[.17,-8],[.26,1],[.66,1],[.75,-8]]){
+           const a=theta+(j+u)*2*P/n;
+           g.lineTo(x+off+.52*(r+dr)*cos(a),(r+dr)*sin(a))
+         }
+       }
+       g.closePath();fill(color);stroke(ink,3)
+     }
+     ring(-6,ink);ring(0,col);
+     disc(x,0,r-19,ink);
+     disc(x+2,0,r-25,raised?pink:blue);
+     for(let j=0;j<6;j++){
+       const a=theta+j*P/3;
+       path(u=>[x+2+.52*(r-22)*u*cos(a),(r-22)*u*sin(a)],1);
+       stroke(ink,8)
+     }
+     if(raised){
+       for(const side of [-1,1]){
+         for(let j=-1;j<=1;j++){
+           path(u=>[x+j*(12+u*9),side*(r+13+u*(j?10:20))],1);stroke(ink,5)
+         }
+       }
+     }
+   }
+   disc(278,0,30,ink);disc(284,0,26,milk);disc(287,0,18,ink);
  }else if(id===3){
  g.scale(1+.065*Math.pow(Math.max(0,cos(t*6)),6),1+.06*sin(t*6));g.translate(0,-24);
  for(let i=11;i>0;i--){path(u=>{let a=u*2*P;return [i*16*sin(a)**3,-i*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]});fill(i%2?ink:pink)}
@@ -129,4 +168,3 @@ function paint(c,id,t,width,height){
  g.beginPath();for(let p of [[19,-116],[-79,13],[-12,13],[-28,112],[81,-21],[10,-21]])g.lineTo(...p);g.closePath();fill(milk)
  }
 }
-

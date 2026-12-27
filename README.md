@@ -18,3 +18,7 @@ Preview with python3 -m http.server 8000 from the checkout. Check the printed co
 Heartbeats use average HR and timer duration. Running estimates use sample coverage for cadence and contact time or vertical movement. Bike work and revolutions require their own positive cycling streams. Missing metrics omit the card. The blood volume, energy price and cone equivalents are illustrative assumptions.
 
 Use --hide turns kwh to exclude pedal revolutions and bike power even if some files contain readings. Exclusions persist on refresh of that athlete and year. Pass --hide alone to clear them.
+
+## Gear shifts
+
+The #shifts card uses sessions[].shifts in current Garmin MCP workout summaries. Fetch fresh summaries for every ride when migrating from older cached data. Count front and rear events separately and rank tooth combinations by timer-on seconds. Unknown intervals and sessions with gear durations over 101% of timer duration are excluded from the ranking. Keep counts from those sessions. No shift events means no card. The optional profile shiftCopy is specific to the athlete and persists on refresh.
