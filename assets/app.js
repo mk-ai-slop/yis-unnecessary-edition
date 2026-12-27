@@ -36,8 +36,8 @@ add('flight',1,'airborne','Time airborne',
   s=>({headline:'You spent this\u00a0long in the air',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
 add('bounce',4,'vertical-oscillation','Vertical oscillation',
   'Vertical oscillation measures how far your torso moves up and down with each step. For each run, we multiply the average rise by the estimated number of steps with readings. We count the upward motion once per step.',
-  m=>({headline:'You bounced the height of',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of upward motion',
-    copy:'Your torso rises a little with every running step, even on flat ground.',label:'Vertical bounce',
+  m=>({headline:'You bounced the height of',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of oscillation',
+    copy:'A few centimeters of bounce per stride really adds up.',label:'Vertical bounce',
     detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. This measures bounce, separate from any hills you climbed.'}));
 add('turns',2,'pedal-revolutions','Pedal revolutions',
   'Average crank rpm × timer minutes with cadence readings. Each full turn counts once. Recorded zeros stay in the average.',
