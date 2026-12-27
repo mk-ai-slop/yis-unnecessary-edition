@@ -25,18 +25,20 @@ function add(key,kind,id,title,method,describe){
 }
 function airborne(s){
   const days=s/86400;
-  if(days>=2.45 && days<2.5)return 'Nearly two and a half days without touching the ground.';
-  if(days<1)return 'Both feet off the ground, one stride at a time.';
-  return 'Both feet off the ground for about '+days.toFixed(1)+' days.';
+  if(days<1)return 'That’s the total time both feet were off the ground while running.';
+  const duration=days>=2.45 && days<2.5?'nearly two and a half days':
+    days>=1.74 && days<1.8?'about a day and three quarters':
+    'about '+days.toFixed(1)+' days';
+  return 'That’s '+duration+' with both feet off the ground while running.';
 }
 add('flight',1,'airborne','Time airborne',
   'For each run, estimate the fraction of each minute spent on the ground from cadence and contact time. Subtract that from the time with running dynamics. Walk breaks and changes in pace make this an approximation.',
-  s=>({number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
+  s=>({headline:'You spent this\u00a0long in the air',number:(s/3600).toFixed(1)+' hours',copy:airborne(s),detail:profile.flightNote||'',label:'Time airborne'}));
 add('bounce',4,'vertical-oscillation','Vertical oscillation',
-  'Multiply the estimated steps with vertical oscillation readings by the average upward movement of the torso per step. Only the upward part counts.',
-  m=>({number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of vertical motion',
-    copy:'And that’s just the bouncing.',label:'Vertical bounce',
-    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. Even a flat run adds to this total.'}));
+  'Vertical oscillation measures how far your torso moves up and down with each step. For each run, we multiply the average rise by the estimated number of steps with readings. We count the upward motion once per step.',
+  m=>({headline:'You bounced the height of',number:(m/8848.86).toFixed(m<88488.6?1:0)+' Everests',unit:(m/1609.344).toFixed(1)+' miles of upward motion',
+    copy:'Your torso rises a little with every running step, even on flat ground.',label:'Vertical bounce',
+    detail:fmt(m)+' meters of movement ÷ 8,848.86 meters per Everest = '+(m/8848.86).toFixed(1)+' Everest heights. This measures bounce, separate from any hills you climbed.'}));
 add('turns',2,'pedal-revolutions','Pedal revolutions',
   'Average crank rpm × timer minutes with cadence readings. Each full turn counts once. Recorded zeros stay in the average.',
   n=>{
@@ -63,7 +65,7 @@ add('beats',3,'heartbeats','Heartbeats',
     detail:'The example assumes '+ml+' mL of blood per beat. Garmin recorded heart rate. Volume per beat varies by person and effort. Try a different assumption below.'}));
 add('calories',6,'calories','Calories',
   'Sum of the recorded calorie estimates for workouts with data. '+(profile.calorieSource||''),
-  n=>({number:fmt(n/200),unit:'Ice cream cones',label:'Ice cream cones',
+  n=>({headline:'You burned the equivalent of',number:fmt(n/200),unit:'ice cream cones',label:'Ice cream cones',
     copy:fmt(n)+' calories burned across recorded workouts.',
     detail:fmt(n)+' kcal ÷ 200 kcal per <a href="https://www.mcdonalds.com/us/en-us/product/vanilla-cone.html" target="_blank" rel="noopener">McDonald’s vanilla cone</a>, rounded to the nearest cone.'}));
 add('kwh',5,'human-generator','Human generator',
@@ -199,7 +201,7 @@ function show(n,animate=true){
     if(end)poster();
   }else{
     copy.innerHTML='<h2></h2><div class="number" aria-hidden="true"></div><span class="sr"></span><div class="unit"></div><p></p><button class="link">How was it calculated?</button>';
-    $('.copy h2').textContent=d.title;
+    $('.copy h2').textContent=d.headline||d.title;
     $('.number').textContent=d.number;
     $('.sr').textContent=d.number;
     $('.unit').textContent=d.unit||'';
@@ -310,10 +312,10 @@ function story(){
     line('You recorded everything.',70,684,53,fg,940,'normal');
     line('We counted the wrong things.',70,748,53,fg,940,'normal');
   }else{
-    line(d.title,70,378,85);
+    line(d.headline||d.title,70,378,d.headline?67:85);
     line(d.number,65,545,161,accent);
     if(d.unit)line(d.unit,70,649,54);
-    if(d.copy)wrap(d.copy,d.unit?744:665,45);
+    if(d.copy)wrap(d.copy,d.unit?734:665,d.headline?42:45);
   }
   const art=document.createElement('canvas');
   paint(art,d.kind,1.34,1000,760);

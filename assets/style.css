@@ -131,3 +131,5 @@ dialog h2{font-size:32px;margin-bottom:16px}
 }
 
 #page[data-i="0"] .copy p{white-space:pre-line;text-wrap:wrap}
+
+.copy h2{text-wrap:balance}
