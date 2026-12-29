@@ -3,32 +3,32 @@ const profile = {
   "slug": "lindsay",
   "initials": "LK",
   "year": 2026,
-  "asOf": "Dec 26, 2026",
-  "activities": 320,
+  "asOf": "Dec 29, 2026",
+  "activities": 321,
   "stats": {
     "beats": {
-      "value": 1937562.302626,
-      "count": 318,
-      "total": 320,
-      "hours": 276.1481
+      "value": 1943855.987978,
+      "count": 319,
+      "total": 321,
+      "hours": 276.8765
     },
     "calories": {
-      "value": 122318,
-      "count": 320,
-      "total": 320,
-      "hours": 277.2951
+      "value": 122746,
+      "count": 321,
+      "total": 321,
+      "hours": 278.0235
     },
     "bounce": {
-      "value": 141315.025701,
-      "count": 197,
-      "total": 197,
-      "hours": 154.8844
+      "value": 141984.438073,
+      "count": 198,
+      "total": 198,
+      "hours": 155.6128
     },
     "flight": {
-      "value": 152765.272467,
-      "count": 197,
-      "total": 197,
-      "hours": 154.8844
+      "value": 153497.441527,
+      "count": 198,
+      "total": 198,
+      "hours": 155.6128
     }
   },
   "calorieSource": "Garmin Connect activity totals.",
