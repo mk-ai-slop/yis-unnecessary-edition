@@ -3,32 +3,32 @@ const profile = {
   "slug": "michael",
   "initials": "MK",
   "year": 2026,
-  "asOf": "Dec 29, 2026",
-  "activities": 487,
+  "asOf": "Dec 31, 2026",
+  "activities": 490,
   "stats": {
     "beats": {
-      "value": 3952861.690233,
-      "count": 485,
-      "total": 487,
-      "hours": 503.0462
+      "value": 3973418.593907,
+      "count": 488,
+      "total": 490,
+      "hours": 505.7022
     },
     "calories": {
-      "value": 348127,
-      "count": 487,
-      "total": 487,
-      "hours": 504.299
+      "value": 350089,
+      "count": 490,
+      "total": 490,
+      "hours": 506.955
     },
     "bounce": {
-      "value": 209635.320793,
-      "count": 228,
-      "total": 228,
-      "hours": 232.244
+      "value": 211500.424604,
+      "count": 230,
+      "total": 230,
+      "hours": 234.3476
     },
     "flight": {
-      "value": 219843.060922,
-      "count": 228,
-      "total": 228,
-      "hours": 232.244
+      "value": 221764.45899,
+      "count": 230,
+      "total": 230,
+      "hours": 234.3476
     },
     "turns": {
       "value": 787240.986804,
